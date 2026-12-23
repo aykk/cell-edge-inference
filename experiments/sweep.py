@@ -86,6 +86,8 @@ def run_cell(c, attempt, args, out):
                "--n", str(args.sentinel_n if c["sentinel"] else args.n), "--warmup", str(args.warmup),
                "--timeout", str(args.timeout), "--loss-pct", str(c["loss"]), "--delay-ms", str(c["delay"]),
                "--condition", f"{c['cell']}.{attempt}", "--run-id", args.run_id, "--out", os.path.join(out, "requests.csv")]
+    if args.keep_alive:
+        measure.append("--keep-alive")
     if c["path"] == "loopback":
         measure += ["--host", "127.0.0.1"]
         return subprocess.run(measure).returncode
@@ -103,6 +105,7 @@ def main():
     ap.add_argument("--seed", type=int, default=20260917)
     ap.add_argument("--sentinel-every", type=int, default=10)
     ap.add_argument("--only", default=None, help="comma separated cell ids from an existing plan")
+    ap.add_argument("--keep-alive", action="store_true", help="reuse one tcp connection per cell")
     args = ap.parse_args()
 
     out = os.path.join(ROOT, "data", args.run_id)
@@ -115,7 +118,7 @@ def main():
         plan = build_plan(args.seed, args.sentinel_every)
         with open(plan_path, "w") as f:
             json.dump({"seed": args.seed, "n": args.n, "sentinel_n": args.sentinel_n, "warmup": args.warmup,
-                       "timeout_s": args.timeout, "cells": plan}, f, indent=1)
+                       "timeout_s": args.timeout, "keep_alive": args.keep_alive, "cells": plan}, f, indent=1)
     if args.only:
         keep = set(args.only.split(","))
         plan = [c for c in plan if c["cell"] in keep]

@@ -2,6 +2,7 @@
 import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import time
@@ -36,6 +37,7 @@ def ollama(path):
 
 def main():
     tags = ollama("/api/tags") or {}
+    nvsmi = shutil.which("nvidia-smi") or "/usr/lib/wsl/lib/nvidia-smi"
     m = {
         "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "repo_sha": sh("git", "-C", REPO, "rev-parse", "HEAD"),
@@ -45,13 +47,14 @@ def main():
         "open5gs": sh("dpkg-query", "-W", "--showformat=${Version}", "open5gs"),
         "ollama": (ollama("/api/version") or {}).get("version"),
         "models": {t["name"]: t["digest"] for t in tags.get("models", [])},
+        "model_details": {t["name"]: t.get("details", {}) for t in tags.get("models", [])},
         "kernel": platform.release(),
         "os": sh("lsb_release", "-ds"),
         "wsl": "microsoft" in platform.release().lower(),
         "cpu": cpu_model(),
         "nproc": os.cpu_count(),
         "mem_total_kb": int(open("/proc/meminfo").readline().split()[1]),
-        "gpu": sh("/usr/lib/wsl/lib/nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv,noheader"),
+        "gpu": sh(nvsmi, "--query-gpu=name,driver_version,memory.total", "--format=csv,noheader"),
         "python": sys.version.split()[0],
         "qdisc_tun_srsue": sh("sudo", "ip", "netns", "exec", "ue1", "tc", "qdisc", "show", "dev", "tun_srsue"),
         "loadavg": open("/proc/loadavg").read().strip(),

@@ -2,11 +2,13 @@
 import argparse
 import csv
 import re
+import shutil
 import subprocess
 import threading
 import time
 
-NVSMI = "/usr/lib/wsl/lib/nvidia-smi"
+# native linux exposes nvidia-smi on PATH; wsl2 keeps it under /usr/lib/wsl/lib
+NVSMI = shutil.which("nvidia-smi") or "/usr/lib/wsl/lib/nvidia-smi"
 FIELDS = ["wall", "loadavg_1m", "cpu_busy_pct", "rt_ratio_dl", "rt_ratio_ul",
           "gpu_temp_c", "gpu_util_pct", "gpu_mem_mib"]
 
